@@ -52,7 +52,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANT_LING_API_KEY }}
           claude_args: >-
             --max-turns 30 --model ${{ env.ANTHROPIC_MODEL }}
-            --disallowedTools "Write,Edit,NotebookEdit,Bash(git push:*),mcp__github_file_ops__*"
+            --disallowedTools "Bash(gh:*),Write,Edit,NotebookEdit,Bash(git push:*),mcp__github_file_ops__*"
 
   # Auto review on PR open/push
   claude-review:
@@ -63,6 +63,7 @@ jobs:
     concurrency:
       group: claude-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
+    # PR comments and reviews use pull-requests: write. No issue or contents writes.
     permissions:
       contents: read
       pull-requests: write
@@ -78,6 +79,8 @@ jobs:
         with:
           github_token: ${{ github.token }}
           anthropic_api_key: ${{ secrets.ANT_LING_API_KEY }}
+          track_progress: true
+          use_sticky_comment: true
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
@@ -91,9 +94,10 @@ jobs:
             Follow repository guidance. Only report actionable issues introduced by the diff.
 
             Use mcp__github_inline_comment__create_inline_comment with confirmed=true
-            for findings on changed lines. Use gh pr comment on this PR for any
-            findings you cannot post inline, or a brief summary if there are none.
+            for findings on changed lines. Use mcp__github_comment__update_claude_comment
+            to publish a final summary by severity, even if there are no findings.
             Do not approve, merge or edit files.
           claude_args: >-
             --max-turns 30 --model ${{ env.ANTHROPIC_MODEL }}
-            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),mcp__github_comment__update_claude_comment,mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Bash(gh:*),Write,Edit,NotebookEdit,Bash(git push:*),mcp__github_file_ops__*"
